@@ -26,8 +26,7 @@ OPTIONS
 
     --source FILE_OR_URL
         Specify a custom TSV file or URL to load icon data from.
-        If not provided, uses the default remote TSV file:
-        https://media.githubusercontent.com/media/nounder/nerd-icons/refs/heads/main/data/icons.tsv
+        If not provided, uses Github repo.
 
     -h, --help
         Display this help message and exit.
