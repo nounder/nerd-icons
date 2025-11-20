@@ -69,23 +69,6 @@ print_icons() {
   fi
 }
 
-# Copy text to clipboard
-copy_to_clipboard() {
-  local text="$1"
-
-  if command -v xclip &>/dev/null; then
-    echo -n "$text" | xclip -selection clipboard
-    return 0
-  elif command -v pbcopy &>/dev/null; then
-    echo -n "$text" | pbcopy
-    return 0
-  elif command -v wl-copy &>/dev/null; then
-    echo -n "$text" | wl-copy
-    return 0
-  fi
-  return 1
-}
-
 # Print help message
 print_help() {
   cat << EOF
@@ -190,11 +173,12 @@ main() {
     esac
   done
 
-  # Load custom TSV file if specified, otherwise use default
+  # Load custom TSV file if specified
   if [[ -n "$custom_source" ]]; then
     load_tsv_file "$custom_source"
   fi
 
+  # Ensure TSV file is loaded (only happens when actually needed, not on --help)
   ensure_tsv_file
 
   # Only use fzf if stdout is a terminal (not piped) and fzf is available
