@@ -55,14 +55,14 @@ print_icons() {
   if [[ -t 1 ]] && command -v less &>/dev/null; then
     # Interactive mode - pipe through less
     if [[ -n "$filter" ]]; then
-      awk -F'\t' -v pattern="$filter" '$2 ~ pattern {printf "%-5s %-50s %s\n", $1, $2, $3}' "$NERDFONTS_TSV" | less -R
+      awk -F'\t' -v pattern="$filter" '$1 ~ pattern || $2 ~ pattern {printf "%-5s %-50s %s\n", $1, $2, $3}' "$NERDFONTS_TSV" | less -R
     else
       awk -F'\t' '{printf "%-5s %-50s %s\n", $1, $2, $3}' "$NERDFONTS_TSV" | less -R
     fi
   else
     # Non-interactive mode - print directly
     if [[ -n "$filter" ]]; then
-      awk -F'\t' -v pattern="$filter" '$2 ~ pattern {printf "%-5s %-50s %s\n", $1, $2, $3}' "$NERDFONTS_TSV"
+      awk -F'\t' -v pattern="$filter" '$1 ~ pattern || $2 ~ pattern {printf "%-5s %-50s %s\n", $1, $2, $3}' "$NERDFONTS_TSV"
     else
       awk -F'\t' '{printf "%-5s %-50s %s\n", $1, $2, $3}' "$NERDFONTS_TSV"
     fi
@@ -86,14 +86,60 @@ copy_to_clipboard() {
   return 1
 }
 
+# Print help message
+print_help() {
+  cat << EOF
+NAME
+    $PROGRAM - Search and select Nerd Font icons using fzf
+
+SYNOPSIS
+    $PROGRAM [FILTER] [OPTIONS]
+    $PROGRAM --help
+
+DESCRIPTION
+    Search through Nerd Font icons with an optional filter pattern. Icons
+    can be searched by their icon glyph or class name. In terminal mode, an
+    interactive fzf interface is displayed for selection. When piped,
+    results are printed directly to stdout.
+
+OPTIONS
+    FILTER
+        Optional. Filter pattern to search icons by name or class.
+        Supports regular expressions for matching. If not provided,
+        all icons are displayed.
+
+    --source FILE_OR_URL
+        Specify a custom TSV file or URL to load icon data from.
+        If not provided, uses the default remote TSV file:
+        $DEFAULT_NERDFONTS_URL
+
+    -h, --help
+        Display this help message and exit.
+
+EXAMPLES
+    # Search for "file" icons interactively
+    $PROGRAM file
+
+    # Search and pipe to grep
+    $PROGRAM fa | grep archive
+
+    # Use a custom local TSV file
+    $PROGRAM search --source /path/to/icons.tsv
+
+    # Use a custom remote TSV file
+    $PROGRAM icon --source https://example.com/icons.tsv
+
+EOF
+}
+
 # Interactive fzf search
 search_with_fzf() {
   local filter="$1"
   local source_data
 
   if [[ -n "$filter" ]]; then
-    # Apply filter to class column before piping to fzf
-    source_data=$(awk -F'\t' -v pattern="$filter" '$2 ~ pattern' "$NERDFONTS_TSV")
+    # Apply filter to icon or class column before piping to fzf
+    source_data=$(awk -F'\t' -v pattern="$filter" '$1 ~ pattern || $2 ~ pattern' "$NERDFONTS_TSV")
   else
     source_data=$(cat "$NERDFONTS_TSV")
   fi
@@ -123,6 +169,10 @@ main() {
   # Parse arguments
   while [[ $# -gt 0 ]]; do
     case "$1" in
+    -h|--help)
+      print_help
+      exit 0
+      ;;
     --source)
       custom_source="$2"
       shift 2
@@ -130,6 +180,7 @@ main() {
     -*)
       echo "Error: Unknown option $1" >&2
       echo "Usage: $PROGRAM [FILTER] [--source FILE_OR_URL]" >&2
+      echo "Try '$PROGRAM --help' for more information." >&2
       exit 1
       ;;
     *)
@@ -146,7 +197,8 @@ main() {
 
   ensure_tsv_file
 
-  if command -v fzf &>/dev/null; then
+  # Only use fzf if stdout is a terminal (not piped) and fzf is available
+  if [[ -t 1 ]] && command -v fzf &>/dev/null; then
     # Use interactive fzf search
     search_with_fzf "$filter"
   else
