@@ -2,10 +2,9 @@
 
 Index & command line program for [Nerd Fonts](https://www.nerdfonts.com/) icons.
 
-![./data/fzf.png]
+![](./data/fzf.png)
 
 ```
-$ bin/nerd-icons --help
 NAME
     nerd-icons - Search and select Nerd Font icons using fzf
 
@@ -45,13 +44,4 @@ EXAMPLES
 
     # Use a custom remote TSV file
     nerd-icons icon --source https://example.com/icons.tsv
-
-DEPENDENCIES
-    Required:
-        - curl (for downloading remote TSV files)
-
-    Optional:
-        - fzf (for interactive selection)
-        - less (for paged output in terminal mode)
-        - pbcopy/xclip/wl-copy (for clipboard support)
 ```
